@@ -16,6 +16,9 @@ export interface Account {
   firm: string;
   balance: number;
   cushion: number;
+  dailyPnl: number;
+  trades: number;
+  winRate: number;
   pnlHistory: PnLData[];
   rules: PropFirmRule[];
 }

@@ -40,6 +40,10 @@ const generateMockAccounts = (count: number): Account[] => {
   for (let i = 0; i < count; i++) {
     const isProjectX = Math.random() > 0.5;
     const balance = Math.floor(Math.random() * 100000) + 50000;
+    const dailyPnl = (Math.random() - 0.48) * 1000;
+    const trades = Math.floor(Math.random() * 20) + 1;
+    const winRate = Math.round(Math.random() * 60) + 20; // win rate between 20% and 80%
+
     accounts.push({
       id: `acc_${i + 1}`,
       platform: isProjectX ? 'ProjectX' : 'Tradovate',
@@ -48,6 +52,9 @@ const generateMockAccounts = (count: number): Account[] => {
         : FIRMS_TRADOVATE[i % FIRMS_TRADOVATE.length],
       balance: balance,
       cushion: Math.round((Math.random() - 0.2) * 5000),
+      dailyPnl: Math.round(dailyPnl),
+      trades: trades,
+      winRate: winRate,
       pnlHistory: generatePnlHistory(),
       rules: generateRules(balance),
     });

@@ -10,6 +10,7 @@ import AiCoach from './components/AiCoach';
 import PremiumHub from './components/PremiumHub';
 import { DashboardIcon, RobotIcon, ContentIcon } from './components/icons/Icons';
 import LandingPage from './components/LandingPage';
+import DailyPerformanceSummary from './components/DailyPerformanceSummary';
 
 type View = 'DASHBOARD' | 'AI_COACH' | 'PREMIUM_HUB';
 
@@ -83,6 +84,10 @@ const App: React.FC = () => {
             <GlobalStats
               totalBalance={globalStats.totalBalance}
               totalCushion={globalStats.totalCushion}
+            />
+            <DailyPerformanceSummary
+              accounts={accounts}
+              selectedAccountIds={selectedAccounts}
             />
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">

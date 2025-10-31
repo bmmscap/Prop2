@@ -2,13 +2,27 @@ import { GoogleGenAI, GenerateContentResponse, Type, Modality } from "@google/ge
 import { Account } from "../types";
 import { fileToBase64 } from "../utils/helpers";
 
-const API_KEY = process.env.API_KEY;
+// Helper to get the Gemini AI client instance.
+// Throws an error if the API key is not available.
+const getAiClient = (): GoogleGenAI => {
+    const API_KEY = process.env.API_KEY;
+    if (!API_KEY) {
+        throw new Error("API_KEY environment variable not set. Please configure it to use AI features.");
+    }
+    return new GoogleGenAI({ apiKey: API_KEY });
+};
 
-if (!API_KEY) {
-  console.warn("API_KEY environment variable not set. AI features will not work.");
+const handleError = (error: unknown, context: string): string => {
+    console.error(`Error trying to ${context}:`, error);
+    const message = error instanceof Error ? error.message : "An unknown error occurred.";
+    return `Error: Could not ${context}. Details: ${message}`;
+};
+
+const handleMarketBriefingError = (error: unknown): { text: string; sources: any[] } => {
+    console.error("Error trying to fetch market briefing:", error);
+    const message = error instanceof Error ? error.message : "An unknown error occurred.";
+    return { text: `Error: Could not fetch market briefing. Details: ${message}`, sources: [] };
 }
-
-const ai = new GoogleGenAI({ apiKey: API_KEY! });
 
 export const getPerformanceReview = async (account: Account): Promise<string> => {
   const model = 'gemini-2.5-flash';
@@ -28,14 +42,14 @@ export const getPerformanceReview = async (account: Account): Promise<string> =>
   `;
 
   try {
+    const ai = getAiClient();
     const response: GenerateContentResponse = await ai.models.generateContent({
       model,
       contents: prompt,
     });
     return response.text;
   } catch (error) {
-    console.error("Error getting performance review:", error);
-    return "Error: Could not retrieve AI performance review.";
+    return handleError(error, "retrieve AI performance review");
   }
 };
 
@@ -51,14 +65,14 @@ export const getPreMarketPlan = async (account: Account): Promise<string> => {
       - Max Drawdown: $${account.rules.find(r => r.name.includes('Drawdown'))?.limit.toLocaleString()}
     `;
     try {
+        const ai = getAiClient();
         const response = await ai.models.generateContent({
             model,
             contents: prompt,
         });
         return response.text;
     } catch (error) {
-        console.error("Error generating pre-market plan:", error);
-        return "Error: Could not generate pre-market plan.";
+        return handleError(error, "generate pre-market plan");
     }
 };
 
@@ -70,6 +84,7 @@ export const getMarketBriefing = async (): Promise<{ text: string, sources: any[
       The summary should be structured and easy to read.
     `;
     try {
+        const ai = getAiClient();
         const response = await ai.models.generateContent({
             model,
             contents: prompt,
@@ -80,8 +95,7 @@ export const getMarketBriefing = async (): Promise<{ text: string, sources: any[
         const sources = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
         return { text: response.text, sources };
     } catch (error) {
-        console.error("Error fetching market briefing:", error);
-        return { text: "Error: Could not fetch market briefing.", sources: [] };
+        return handleMarketBriefingError(error);
     }
 };
 
@@ -96,14 +110,14 @@ export const getJournalAnalysis = async (journalText: string): Promise<string> =
       "${journalText}"
     `;
     try {
+        const ai = getAiClient();
         const response = await ai.models.generateContent({
             model,
             contents: prompt,
         });
         return response.text;
     } catch (error) {
-        console.error("Error analyzing journal:", error);
-        return "Error: Could not analyze journal.";
+        return handleError(error, "analyze journal");
     }
 };
 
@@ -111,6 +125,7 @@ export const getJournalAnalysis = async (journalText: string): Promise<string> =
 export const getChartReview = async (imageFile: File, question: string): Promise<string> => {
     const model = 'gemini-2.5-flash';
     try {
+        const ai = getAiClient();
         const base64Image = await fileToBase64(imageFile);
         const imagePart = {
             inlineData: {
@@ -129,13 +144,13 @@ export const getChartReview = async (imageFile: File, question: string): Promise
 
         return response.text;
     } catch (error) {
-        console.error("Error reviewing chart:", error);
-        return "Error: Could not review chart image.";
+        return handleError(error, "review chart image");
     }
 };
 
 export const getTextToSpeechAudio = async (text: string): Promise<string | null> => {
     try {
+        const ai = getAiClient();
         const response = await ai.models.generateContent({
             model: "gemini-2.5-flash-preview-tts",
             contents: [{ parts: [{ text: `Read this market briefing: ${text}` }] }],
